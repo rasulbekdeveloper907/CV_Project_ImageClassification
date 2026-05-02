@@ -1,11 +1,13 @@
 import torch
 import torch.nn as nn
 import torch.optim as optim
+from pathlib import Path
 
-from model import get_model
-from data import get_dataloaders
+from src.model import get_model
+from src.data import get_dataloaders
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
 
 def train_one_epoch(model, loader, criterion, optimizer):
 
@@ -54,7 +56,7 @@ def evaluate(model, loader):
 
 def main():
 
-    train_loader, val_loader, _, classes = get_dataloaders()
+    train_loader, val_loader, test_loader, classes = get_dataloaders()
 
     model = get_model(num_classes=len(classes))
 
@@ -64,23 +66,29 @@ def main():
     EPOCHS = 5
     best_acc = 0
 
+    Path("models").mkdir(exist_ok=True)
+
     for epoch in range(EPOCHS):
 
         train_loss, train_acc = train_one_epoch(model, train_loader, criterion, optimizer)
         val_acc = evaluate(model, val_loader)
 
         print(f"Epoch {epoch+1}")
-        print("Train Acc:", train_acc)
-        print("Val Acc:", val_acc)
+        print("Train Loss:", train_loss)
+        print("Train Acc :", train_acc)
+        print("Val Acc   :", val_acc)
 
         if val_acc > best_acc:
             best_acc = val_acc
+
             torch.save({
                 "model_state_dict": model.state_dict(),
                 "classes": classes
             }, "models/best_model.pth")
 
-    print("Training done ✔")
+            print("💾 Saved!")
+
+    print("Best Accuracy:", best_acc)
 
 
 if __name__ == "__main__":
