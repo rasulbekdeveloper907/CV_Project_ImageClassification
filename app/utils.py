@@ -1,32 +1,50 @@
 import torch
-import matplotlib.pyplot as plt
+from PIL import Image
+import torchvision.transforms as transforms
 
-MEAN = (0.5, 0.5, 0.5)
-STD = (0.5, 0.5, 0.5)
+from src.model import get_model
+from src.data import IMAGE_SIZE
 
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-def denormalize(x):
-    mean = torch.tensor(MEAN).view(3, 1, 1)
-    std = torch.tensor(STD).view(3, 1, 1)
-
-    return x * std + mean
+MODEL_PATH = "models/best_model.pth"
 
 
-def show_images(images, labels, class_names):
+# 📦 MODEL LOAD FUNCTION
+def load_model():
 
-    plt.figure(figsize=(10, 5))
+    checkpoint = torch.load(MODEL_PATH, map_location=DEVICE)
 
-    for i in range(min(8, len(images))):
+    classes = checkpoint["classes"]
 
-        plt.subplot(2, 4, i + 1)
+    model = get_model(num_classes=len(classes))
+    model.load_state_dict(checkpoint["model_state_dict"])
+    model.to(DEVICE)
+    model.eval()
 
-        img = denormalize(images[i]).permute(1, 2, 0).numpy()
+    return model, classes
 
-        plt.imshow(img)
 
-        plt.title(class_names[labels[i]])
+# 🎨 TRANSFORM
+transform = transforms.Compose([
+    transforms.Resize((IMAGE_SIZE, IMAGE_SIZE)),
+    transforms.ToTensor()
+])
 
-        plt.axis("off")
 
-    plt.tight_layout()
-    plt.show()
+# 🔮 PREDICT FUNCTION
+def predict_image(model, classes, image: Image.Image):
+
+    image = image.convert("RGB")
+    image = transform(image).unsqueeze(0).to(DEVICE)
+
+    with torch.no_grad():
+        outputs = model(image)
+        probs = torch.softmax(outputs, dim=1)
+
+        confidence, pred = torch.max(probs, dim=1)
+
+    return {
+        "class": classes[pred.item()],
+        "confidence": float(confidence.item())
+    }

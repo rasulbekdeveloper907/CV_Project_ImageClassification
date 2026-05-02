@@ -1,49 +1,24 @@
-import torch
-import torchvision.transforms as transforms
 from PIL import Image
-import torchvision
-import torch.nn as nn
+from app.utils import load_model, predict_image
 
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+# 📦 MODEL LOAD
+model, classes = load_model()
 
-checkpoint = torch.load(
-    "../models/best_model.pth",
-    map_location=DEVICE
-)
 
-CLASS_NAMES = checkpoint["class_names"]
+def predict(path):
 
-weights = torchvision.models.ResNet18_Weights.DEFAULT
+    image = Image.open(path)
 
-model = torchvision.models.resnet18(weights=None)
+    result = predict_image(model, classes, image)
 
-model.fc = nn.Sequential(
-    nn.Linear(model.fc.in_features,128),
-    nn.ReLU(),
-    nn.Dropout(0.3),
-    nn.Linear(128,2)
-)
+    return result
 
-model.load_state_dict(checkpoint["model_state_dict"])
-model.to(DEVICE)
-model.eval()
 
-transform = transforms.Compose([
-    transforms.Resize((224,224)),
-    transforms.ToTensor(),
-])
+if __name__ == "__main__":
 
-def predict_image(image: Image.Image):
+    img_path = r"C:\Users\Rasulbekk\Desktop\vehicle_classifier\data\test\car\sample.jpg"
 
-    x = transform(image).unsqueeze(0).to(DEVICE)
+    result = predict(img_path)
 
-    with torch.no_grad():
-        logits = model(x)
-        probs = torch.softmax(logits, dim=1)
-
-    confidence, pred = torch.max(probs[0], dim=0)
-
-    return {
-        "predicted_class": CLASS_NAMES[pred.item()],
-        "confidence": float(confidence.item())
-    }
+    print("Prediction:", result["class"])
+    print("Confidence:", result["confidence"])
