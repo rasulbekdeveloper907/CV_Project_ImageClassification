@@ -7,36 +7,28 @@ on:
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
 
     steps:
-      # 📥 repo clone
-      - name: Checkout repository
+      - name: Checkout repo
         uses: actions/checkout@v3
 
-      # 🐍 Python setup
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v4
         with:
-          python-version: 3.10
+          python-version: "3.10"
 
-      # 📦 install dependencies
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      # 🧪 optional test step
-      - name: Run basic import test
+      - name: Test imports
         run: |
           python -c "import torch; import fastapi; print('OK')"
 
-      # 🐳 Docker build
-      - name: Build Docker image
-        run: |
-          docker build -t vehicle-classifier .
+      - name: Docker build
+        run: docker build -t vehicle-classifier .
 
-      # ✔ success message
       - name: Done
-        run: echo "CI/CD pipeline completed successfully 🚀"
+        run: echo "CI/CD success 🚀"
