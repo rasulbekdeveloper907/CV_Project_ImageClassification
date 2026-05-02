@@ -1,0 +1,11 @@
+torch
+torchvision
+fastapi
+uvicorn
+python-multipart
+gradio
+pillow
+numpy
+matplotlib
+scikit-learn
+jupyter
